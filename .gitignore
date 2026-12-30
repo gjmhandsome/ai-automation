@@ -6,3 +6,7 @@ node_modules/
 coverage/
 dist/
 *.tsbuildinfo
+*.sqlite
+*.sqlite-*
+demo-state/
+recovery-trial/

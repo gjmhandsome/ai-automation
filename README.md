@@ -4,7 +4,13 @@
 
 This TypeScript toolkit schedules a sequence of callbacks, pauses for approval and retries a failed step from the last successful result. The [Release Brief example](examples/demo.ts) turns three local change records into a Markdown draft. It uses a separate Node.js formatter and prints the draft in your terminal. No service account, model, publishing destination or network connection is needed to run it.
 
-## Run the example
+## Try a restart
+
+What happens when a worker commits a draft and exits before the caller sees a success message? The [process recovery example](docs/recovery.md) stores an approval and a local draft in SQLite. Four workers can race to save it. Only one commits a new draft.
+
+Run `node --test tests/recovery.test.mjs` on Node.js 24.12+ to interrupt real child processes before and after commit. The tests also race an approval against a rejection. The formatter may run more than once. The one-result guarantee ends at the local database.
+
+## Run the in-memory example
 
 Use Node.js 24.12+ with native TypeScript support. The demo has no install step.
 
@@ -92,11 +98,11 @@ Verification runs strict TypeScript checks, the [automated tests](tests/) and th
 
 ## Boundaries and next steps
 
-- State and approvals live in memory. Ending the process discards them. The caller owns the clock, reviewer identity and decision policy.
+- The generic workflow stores state and approvals in memory. The separate [release checkpoint](src/checkpoint.ts) persists only the prepared input, decision, draft and committed history for this specific example. The caller owns the clock, reviewer identity and decision policy.
 - A workflow with multiple approval steps requires the reviewed step ID as the third argument, e.g. `resume(id, true, 'format')`. Save this ID with the review request so a repeated decision cannot approve a later step.
 - Use trusted callbacks and reviewed input. The formatter preserves Markdown in the supplied text. Check the draft before sharing it. Retrying cannot undo an external action that completed before a callback failed.
 - The example uses deterministic formatting. [AgentLab](https://github.com/gjmhandsome/agentlab) explores communication and scheduling across agents. A host could supply an AgentLab result as input to a review step. The two repositories run independently.
 
-The next experiment is to persist a versioned checkpoint and test recovery after a restart. Before adding a publishing connector, test a crash after a remote write and verify that a retry cannot duplicate the release.
+Before adding a publishing connector, design a way to reconcile an interrupted request with the remote service. A local commit cannot guarantee that a separate external action happened once.
 
 [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

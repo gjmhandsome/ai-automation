@@ -3,7 +3,7 @@ import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline';
 import { Workflow, runFormatter, type RunResult } from '../src/index.ts';
 
-function prepare(records: string): string {
+export function prepare(records: string): string {
   const ids = new Set<string>();
   const lines = records.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
   if (!lines.length) throw new Error('Empty change list');
