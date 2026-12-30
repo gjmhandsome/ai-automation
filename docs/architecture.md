@@ -42,6 +42,8 @@ The [public types](../src/types.ts) separate a run's status from each step's sta
 
 The review gate trusts the host's decision. Applications must verify who can approve and show the current value before accepting a decision. A new input or a changed operation calls for a fresh review.
 
+The table uses the single-gate shorthand. For workflows with multiple approval steps, capture the waiting step ID when presenting the review. Pass that same ID to `resume(runId, decision, stepId)`. A missing or mismatched ID leaves the workflow waiting. Do not look up a new step ID when handling a delayed response.
+
 ## Reproduce a failed attempt
 
 Run this example from the repository root. It uses a fixed clock and simulates a transient failure before the first formatter call. The example approves its own local fixture. Use `node examples/demo.ts --review` to make the decision interactively.

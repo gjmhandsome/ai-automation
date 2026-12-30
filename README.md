@@ -51,7 +51,7 @@ flowchart TD
 ```
 
 1. `schedule(input, dueAt)` creates one run. The caller supplies time in milliseconds since the Unix epoch. The demo advances a simulated clock to one millisecond before the deadline, then to the deadline. A host application calls `tick(now)` whenever it wants to check for work.
-2. The preparation step checks the input and rejects duplicate change IDs. The workflow stores its output before pausing. `get(id)` returns a snapshot of the run, including the current value and attempt count for every step.
+2. The preparation step checks the input and rejects duplicate change IDs. The workflow stores its output before pausing. `get(id)` returns the run's current value and an attempt count for each step.
 3. `resume(id, true)` permits the [formatter](examples/format.mjs) to run. The toolkit starts a fixed Node.js script, passes the data over standard input and reads the formatted text from standard output. `resume(id, false)` ends the run.
 4. `--retry` simulates one failure just before the child process starts. `retry(id)` reuses the prepared input and the existing approval. The trace shows one preparation attempt and two formatting attempts. The script itself runs once.
 
@@ -93,6 +93,7 @@ Verification runs strict TypeScript checks, the [automated tests](tests/) and th
 ## Boundaries and next steps
 
 - State and approvals live in memory. Ending the process discards them. The caller owns the clock, reviewer identity and decision policy.
+- A workflow with multiple approval steps requires the reviewed step ID as the third argument, e.g. `resume(id, true, 'format')`. Save this ID with the review request so a repeated decision cannot approve a later step.
 - Use trusted callbacks and reviewed input. The formatter preserves Markdown in the supplied text. Check the draft before sharing it. Retrying cannot undo an external action that completed before a callback failed.
 - The example uses deterministic formatting. [AgentLab](https://github.com/gjmhandsome/agentlab) explores communication and scheduling across agents. A host could supply an AgentLab result as input to a review step. The two repositories run independently.
 

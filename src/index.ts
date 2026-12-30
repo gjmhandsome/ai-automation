@@ -23,13 +23,15 @@ export class Workflow {
 
   step(step: Step): this {
     if (this.#runs.size) throw new Error('Cannot change a workflow after scheduling');
-    if (typeof step?.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(step.id)
-        || typeof step.run !== 'function'
-        || (step.approval !== undefined && typeof step.approval !== 'boolean')) {
+    if (!step) throw new TypeError('Invalid step definition');
+    const { id, approval, run } = step;
+    if (typeof id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(id)
+        || typeof run !== 'function'
+        || (approval !== undefined && typeof approval !== 'boolean')) {
       throw new TypeError('Invalid step definition');
     }
-    if (this.#steps.some(item => item.id === step.id)) throw new Error('Duplicate step ID');
-    this.#steps.push(Object.freeze({ id: step.id, approval: step.approval, run: step.run }));
+    if (this.#steps.some(item => item.id === id)) throw new Error('Duplicate step ID');
+    this.#steps.push(Object.freeze({ id, approval, run }));
     return this;
   }
 
@@ -68,13 +70,20 @@ export class Workflow {
     return Promise.all(due.map(run => this.#advance(run)));
   }
 
-  async resume(id: string, approve: boolean): Promise<RunResult> {
+  /** Bind the decision to the step the reviewer saw. Only single-gate flows may omit it. */
+  async resume(id: string, approve: boolean, stepId?: string): Promise<RunResult> {
     const run = this.#find(id);
     if (typeof approve !== 'boolean') throw new TypeError('Expected an approval decision');
     if (run.status !== 'waiting') throw new Error('Run is not waiting for approval');
+    const index = run.steps.findIndex(step => step.status === 'waiting');
+    if (stepId === undefined && this.#steps.filter(step => step.approval).length > 1) {
+      throw new Error('A step ID is required for workflows with multiple approvals');
+    }
+    if (stepId !== undefined && run.steps[index]?.id !== stepId) {
+      throw new Error('The decision does not match the waiting step');
+    }
     if (approve) return this.#advance(run);
     run.status = 'rejected';
-    const index = run.steps.findIndex(step => step.status === 'waiting');
     run.steps[index] = { ...run.steps[index]!, status: 'rejected' };
     return this.get(id);
   }

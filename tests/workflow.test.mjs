@@ -76,6 +76,22 @@ test('rejection stops this run even if another approval is submitted', async () 
   assert.equal(called,false);
 });
 
+test('a delayed decision for an earlier approval cannot start or reject the next step', async () => {
+  let calls = 0;
+  const flow = new Workflow().step(stage('draft', unchanged, true))
+    .step(stage('format', value => { calls++; return value; }, true));
+  const id = flow.schedule('notes', 0);
+  await flow.tick(0);
+  await mustFail(() => flow.resume(id, true));
+  assert.equal((await flow.resume(id, true, 'draft')).status, 'waiting');
+  await mustFail(() => flow.resume(id, true, 'draft'));
+  await mustFail(() => flow.resume(id, false, 'draft'));
+  assert.equal(flow.get(id).steps[1].status, 'waiting');
+  assert.equal(calls, 0);
+  assert.equal((await flow.resume(id, true, 'format')).status, 'completed');
+  assert.equal(calls, 1);
+});
+
 test('retry starts at the failed approved step without replaying earlier effects', async () => {
   let reads = 0, attempts = 0;
   const flow = new Workflow().step(stage('read',text => {reads++;return text+' A';}))
@@ -86,7 +102,7 @@ test('retry starts at the failed approved step without replaying earlier effects
     .step(stage('review',text => text+' C',true));
   const id = flow.schedule('draft',0);
   await flow.tick(0);
-  const failed = await flow.resume(id,true);
+  const failed = await flow.resume(id,true,'format');
   assert.equal(failed.status,'failed');
   assert.equal(failed.value,'draft A');
   assert.ok(failed.steps[1].error);
@@ -95,7 +111,7 @@ test('retry starts at the failed approved step without replaying earlier effects
   const results = await Promise.allSettled([flow.retry(id),flow.retry(id)]);
   assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
   assert.equal(flow.get(id).status,'waiting');
-  const done = await flow.resume(id,true);
+  const done = await flow.resume(id,true,'review');
   assert.equal(done.value,'draft A B C');
   assert.equal(reads,1);
   assert.deepEqual(done.steps.map(s=>s.attempts),[1,2,1]);
