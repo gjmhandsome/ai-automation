@@ -1,0 +1,21 @@
+{
+  "name": "ai-automation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build scheduled release-note workflows with an external formatter, human approval and resumable failures.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.12"
+  },
+  "scripts": {
+    "demo": "node examples/demo.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run check && npm test && npm run demo"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

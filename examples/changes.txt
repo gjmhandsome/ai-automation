@@ -1,0 +1,3 @@
+LN-01  Export now defaults to JSON. Use --format markdown for Markdown.
+LN-02  Export writes to standard output. Use --output FILE to choose a destination.
+LN-03  Add --images to include image attachments as file paths.
